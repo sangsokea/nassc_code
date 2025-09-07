@@ -13,12 +13,14 @@
 # the original file is from https://github.com/1ucian0/rpo.git and has been modified by Peiyi Li
 
 from qiskit.transpiler import PassManagerConfig
+from qiskit import transpile
 # from qiskit.transpiler.coupling import CouplingMap
 # from qiskit.providers.aer.noise import NoiseModel
 from qiskit import execute, Aer
+from qiskit.providers.aer import AerSimulator
 
 class Result:
-    def __init__(self, circuit, basis_gates, coupling_map, routing_method, shots=1, noise_model=None, hardware=None ):
+    def __init__(self, circuit, basis_gates, coupling_map, routing_method, shots=1, noise_model=None, hardware=None, backend=None):
         self.input_circuit = circuit
         self.n_qubits = len(circuit.qubits)
         self.depth = circuit.depth()
@@ -29,6 +31,8 @@ class Result:
         self.shots=shots
         self.noise_model=noise_model
         self.hardware = hardware
+        self.backend = backend
+
     @staticmethod
     def pm_config(basis_gates,coupling_map,routing_method,hardware):
         return PassManagerConfig(
@@ -61,11 +65,7 @@ class Result:
                 repetition[passname] = 0
 
         pm = passmanager(Result.pm_config(self.basis_gates,self.coupling_map,self.routing_method, self.hardware))
-        transpiled = None
-        try:
-            transpiled = pm.run(self.input_circuit, callback=collect_time)
-        except:
-            pass
+        transpiled = pm.run(self.input_circuit, callback=collect_time)
 
         return transpiled, times, repetition
 
@@ -117,20 +117,28 @@ class Result:
 
     def correct_key(self):
         basic_circ = self.pms_results['level_3_pass_manager']['transpiled'][0]
-        result = execute(basic_circ, Aer.get_backend('qasm_simulator'),shots=self.shots ).result().get_counts()
+        sim_backend = Aer.get_backend('qasm_simulator')
+        transpiled_circ = transpile(basic_circ, sim_backend)
+        result = execute(transpiled_circ, sim_backend, shots=self.shots).result().get_counts()
         for key in result:
             if result[key]/self.shots > 0.9:
                 return key
+
     @property
     def successful_rate(self):
         successful_rate_result=[]
+        sim = AerSimulator()
+        sim.options.noise_model = self.noise_model
+        sim.options.basis_gates = self.noise_model.basis_gates
+        sim.options.coupling_map = self.coupling_map
+
         for basic_circ in self.pms_results['level_3_pass_manager']['transpiled']:
-            result = execute(basic_circ, Aer.get_backend('qasm_simulator'),
-                             basis_gates=self.noise_model.basis_gates,
-                             coupling_map=self.coupling_map,
-                             noise_model=self.noise_model,
-                             shots=self.shots  ).result().get_counts()
+            transpiled_circ = transpile(basic_circ, sim)
+            result = sim.run(transpiled_circ, shots=self.shots).result().get_counts()
             key = self.correct_key()
-            successful_rate = result[key]/self.shots
-            successful_rate_result.append(successful_rate)
+            if key in result:
+                successful_rate = result[key]/self.shots
+                successful_rate_result.append(successful_rate)
+            else:
+                successful_rate_result.append(0)
         return successful_rate_result

@@ -215,7 +215,9 @@ class CouplingMap:
         
         distance_matrix_error_cost = get_distance_matrix_error_cost(hardware )
         self.norm_error_cost = np.linalg.norm(distance_matrix_error_cost)
-    def obtain_norm_swap_number(self):
+    def obtain_norm_swap_number(self, hardware=None):
+        if self.norm_swap_number is None and hardware is not None:
+            self._compute_distance_matrix_consider_noise(hardware)
         return self.norm_swap_number
     def obtain_norm_execution_time(self):
         return self.norm_execution_time

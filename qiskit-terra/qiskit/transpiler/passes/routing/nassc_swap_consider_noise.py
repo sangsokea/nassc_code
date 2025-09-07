@@ -118,7 +118,7 @@ class NASSCSwapConsiderNoise(TransformationPass):
         self.current_id = 0
         self.block_list = list()
         #init value of norm
-        self.norm_swap_number = self.coupling_map.obtain_norm_swap_number()
+        self.norm_swap_number = self.coupling_map.obtain_norm_swap_number(self.hardware)
         self.norm_error_cost =self.coupling_map.obtain_norm_error_cost()
         # Start algorithm from the front layer and iterate until all gates done.
         num_search_steps = 0

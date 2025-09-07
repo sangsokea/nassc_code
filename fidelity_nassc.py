@@ -46,6 +46,8 @@ config_nassc = PassManagerConfig(
 pm_nassc = level_3_pass_manager(config_nassc)
 transpiled_qc_nassc = pm_nassc.run(qc)
 
+print("Depth After transpiled: ", transpiled_qc_nassc.depth())
+print("Operation After transpiled: ", transpiled_qc_nassc.count_ops())
 
 # 4. Run all circuits
 shots = 8192

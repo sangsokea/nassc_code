@@ -18,3 +18,7 @@ python run_benchmark.py ../yaml_file/mod5d2_64.yaml
 python run_benchmark.py ../yaml_file/mod5mils_65.yaml
 python run_benchmark.py ../yaml_file/grover_n4.yaml
 
+cd ../test_CouplingMap_brisbane
+
+python run_benchmark.py ../yaml_file/my_circuit_brisbane.yaml
+
